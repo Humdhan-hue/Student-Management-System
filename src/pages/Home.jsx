@@ -46,6 +46,9 @@ export const Home = () => {
   const maleCount = students.filter((s) => s.gender === 'Male').length;
   const femaleCount = students.filter((s) => s.gender === 'Female').length;
   const otherGenderCount = totalStudents - (maleCount + femaleCount);
+  const avgCgpa = totalStudents > 0
+    ? (students.reduce((acc, s) => acc + (parseFloat(s.gpa) || 0), 0) / totalStudents).toFixed(2)
+    : '0.00';
 
   // Department counts
   const deptStats = DEPARTMENTS.map((dept) => {
@@ -80,9 +83,13 @@ export const Home = () => {
       'Department',
       'Academic Year',
       'Status',
-      'GPA',
+      'CGPA (0-10 Scale)',
       'Date of Birth',
-      'Address'
+      'Address',
+      'City',
+      'State',
+      'Postal Code',
+      'Country'
     ];
     const rows = students.map((s) => [
       `"${s.registrationNumber}"`,
@@ -95,7 +102,11 @@ export const Home = () => {
       `"${s.status}"`,
       `"${s.gpa || 'N/A'}"`,
       `"${s.dateOfBirth}"`,
-      `"${(s.address || '').replace(/"/g, '""')}"`
+      `"${(s.address || '').replace(/"/g, '""')}"`,
+      `"${s.city || 'Bengaluru'}"`,
+      `"${s.state || 'Karnataka'}"`,
+      `"${s.postalCode || '560038'}"`,
+      `"${s.country || 'India'}"`
     ]);
 
     const csvContent =
@@ -217,9 +228,9 @@ export const Home = () => {
           <div className="stat-info">
             <span className="stat-label">Departments</span>
             <span className="stat-value">{DEPARTMENTS.length}</span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              Across 4 academic years
-            </span>
+            <div className="stat-badge" style={{ backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)', marginTop: '2px' }}>
+              Avg CGPA: {avgCgpa} / 10.0
+            </div>
           </div>
           <div
             className="stat-icon"

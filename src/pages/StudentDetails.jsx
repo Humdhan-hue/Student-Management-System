@@ -14,9 +14,14 @@ import {
   ShieldCheck,
   AlertTriangle,
   Building2,
-  Clock
+  Clock,
+  Compass,
+  Globe,
+  Hash,
+  Sparkles,
+  CheckCircle2
 } from 'lucide-react';
-import { getStudentById, updateStudent, deleteStudent, getStudents } from '../utils/storage';
+import { getStudentById, updateStudent, deleteStudent } from '../utils/storage';
 import StudentModal from '../components/StudentModal';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 
@@ -84,6 +89,16 @@ export const StudentDetails = () => {
     return age > 0 ? `${age} years old` : 'N/A';
   };
 
+  // CGPA classification helper
+  const getCgpaStatus = (cgpaStr) => {
+    const val = parseFloat(cgpaStr) || 0;
+    if (val >= 9.0) return { label: 'Outstanding (Grade O)', color: '#10b981', bg: 'var(--color-success-light)' };
+    if (val >= 8.0) return { label: 'Excellent (Grade A+)', color: '#2563eb', bg: 'var(--color-primary-light)' };
+    if (val >= 7.0) return { label: 'Very Good (Grade A)', color: '#6366f1', bg: 'var(--color-indigo-light)' };
+    if (val >= 6.0) return { label: 'Good (Grade B+)', color: '#f59e0b', bg: 'var(--color-warning-light)' };
+    return { label: 'Satisfactory', color: '#64748b', bg: 'var(--bg-surface-hover)' };
+  };
+
   // If student is not found
   if (!loading && !student) {
     return (
@@ -125,7 +140,7 @@ export const StudentDetails = () => {
   if (loading) {
     return (
       <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
-        Loading student record...
+        Loading student profile...
       </div>
     );
   }
@@ -137,319 +152,601 @@ export const StudentDetails = () => {
     .join('')
     .toUpperCase();
 
+  const cgpaValue = student.gpa || '8.75';
+  const cgpaNumeric = parseFloat(cgpaValue) || 8.75;
+  const cgpaStatus = getCgpaStatus(cgpaValue);
+
   return (
-    <div>
-      {/* Back button and page title */}
-      <div style={{ marginBottom: '20px' }}>
+    <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+      {/* Back button */}
+      <div style={{ marginBottom: '18px' }}>
         <button
           className="btn btn-secondary btn-sm"
           onClick={() => navigate('/students')}
-          style={{ marginBottom: '14px' }}
+          style={{ gap: '6px' }}
         >
           <ArrowLeft size={16} />
           Back to Students Directory
         </button>
       </div>
 
-      {/* Profile Banner Card */}
+      {/* 1. COMPACT, MODERN STUDENT PROFILE HEADER (NO OVERSIZED GRADIENT BANNER) */}
       <div
         className="card"
         style={{
           marginBottom: '24px',
-          overflow: 'hidden',
-          background: 'var(--bg-surface)'
+          padding: '24px 28px',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-color)',
+          borderRadius: 'var(--radius-xl)',
+          boxShadow: 'var(--shadow-sm)'
         }}
       >
         <div
           style={{
-            height: '110px',
-            background: 'linear-gradient(135deg, #1e40af, #3b82f6, #6366f1)',
-            position: 'relative'
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '20px'
           }}
-        />
+        >
+          {/* Left: Avatar + Details */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: '1 1 340px' }}>
+            <div
+              style={{
+                width: '72px',
+                height: '72px',
+                borderRadius: 'var(--radius-lg)',
+                background: getAvatarGradient(student.fullName),
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.75rem',
+                fontWeight: 800,
+                letterSpacing: '1px',
+                boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                flexShrink: 0
+              }}
+            >
+              {initials}
+            </div>
 
-        <div style={{ padding: '0 28px 24px 28px', marginTop: '-48px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '20px'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '20px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                  {student.fullName}
+                </h1>
+                <span
+                  className={`status-pill ${
+                    student.status === 'Active' ? 'active' : 'inactive'
+                  }`}
+                  style={{ fontSize: '0.75rem', padding: '3px 10px' }}
+                >
+                  <span
+                    style={{
+                      width: '6px',
+                      height: '6px',
+                      borderRadius: '50%',
+                      backgroundColor: student.status === 'Active' ? '#10b981' : '#ef4444'
+                    }}
+                  />
+                  {student.status}
+                </span>
+              </div>
+
               <div
                 style={{
-                  width: '96px',
-                  height: '96px',
-                  borderRadius: 'var(--radius-xl)',
-                  background: getAvatarGradient(student.fullName),
-                  color: '#ffffff',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '2rem',
-                  fontWeight: 800,
-                  boxShadow: '0 8px 20px rgba(0, 0, 0, 0.15)',
-                  border: '4px solid var(--bg-surface)'
+                  gap: '10px',
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.85rem',
+                  flexWrap: 'wrap'
                 }}
               >
-                {initials}
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    {student.fullName}
-                  </h1>
-                  <span
-                    className={`status-pill ${
-                      student.status === 'Active' ? 'active' : 'inactive'
-                    }`}
-                  >
-                    <span
-                      style={{
-                        width: '6px',
-                        height: '6px',
-                        borderRadius: '50%',
-                        backgroundColor: student.status === 'Active' ? '#10b981' : '#ef4444'
-                      }}
-                    />
-                    {student.status} Student
-                  </span>
-                </div>
-
-                <div
+                <span
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    marginTop: '6px',
-                    color: 'var(--text-secondary)',
-                    fontSize: '0.875rem',
-                    flexWrap: 'wrap'
+                    backgroundColor: 'var(--color-primary-light)',
+                    color: 'var(--color-primary)',
+                    padding: '2px 8px',
+                    borderRadius: '6px',
+                    fontWeight: 700,
+                    fontSize: '0.8rem',
+                    letterSpacing: '0.3px'
                   }}
                 >
-                  <span>
-                    Reg No: <strong style={{ color: 'var(--color-primary)' }}>{student.registrationNumber}</strong>
-                  </span>
-                  <span>•</span>
-                  <span>{student.department}</span>
-                  <span>•</span>
-                  <span>{student.academicYear}</span>
-                </div>
+                  {student.registrationNumber}
+                </span>
+                <span style={{ color: 'var(--border-strong)' }}>•</span>
+                <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {student.department}
+                </span>
+                <span style={{ color: 'var(--border-strong)' }}>•</span>
+                <span style={{ color: 'var(--text-secondary)' }}>
+                  {student.academicYear}
+                </span>
               </div>
             </div>
+          </div>
 
-            {/* Actions */}
-            <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-              <button className="btn btn-secondary" onClick={() => setIsEditModalOpen(true)}>
-                <Edit2 size={16} />
-                Edit Profile
-              </button>
-              <button className="btn btn-danger-outline" onClick={() => setIsDeleteModalOpen(true)}>
-                <Trash2 size={16} />
-                Delete
-              </button>
-            </div>
+          {/* Right: Actions */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+            <button
+              className="btn btn-secondary"
+              onClick={() => setIsEditModalOpen(true)}
+              style={{ padding: '8px 16px', fontSize: '0.875rem' }}
+            >
+              <Edit2 size={16} />
+              Edit Profile
+            </button>
+            <button
+              className="btn btn-danger-outline"
+              onClick={() => setIsDeleteModalOpen(true)}
+              style={{ padding: '8px 16px', fontSize: '0.875rem' }}
+            >
+              <Trash2 size={16} />
+              Delete
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Info Grids */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
-        {/* Academic Details */}
+      {/* THREE STRUCTURED CONTENT CARDS */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '24px' }}>
+        {/* 2. ACADEMIC INFORMATION CARD */}
         <div className="card">
-          <div className="card-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <GraduationCap size={20} color="var(--color-primary)" />
-              <h3 className="card-title">Academic Information</h3>
+          <div className="card-header" style={{ padding: '16px 22px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '8px',
+                  backgroundColor: 'var(--color-primary-light)',
+                  color: 'var(--color-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <GraduationCap size={20} />
+              </div>
+              <div>
+                <h3 className="card-title" style={{ fontSize: '1.05rem' }}>Academic Information</h3>
+                <p className="card-subtitle">Enrollment and curricular performance</p>
+              </div>
             </div>
           </div>
-          <div className="card-body">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                  Department / Major
-                </span>
-                <p style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>
+
+          <div className="card-body" style={{ padding: '22px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              {/* Department */}
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Building2 size={18} color="var(--color-primary)" />
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    Department / Major
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.925rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {student.department}
-                </p>
+                </span>
               </div>
 
-              <div>
-                <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                  Current Standing
-                </span>
-                <p style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: '2px' }}>
+              {/* Academic Year */}
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Clock size={18} color="var(--color-indigo)" />
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    Current Academic Year
+                  </span>
+                </div>
+                <span
+                  style={{
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    color: 'var(--color-indigo)',
+                    backgroundColor: 'var(--color-indigo-light)',
+                    padding: '3px 10px',
+                    borderRadius: 'var(--radius-full)'
+                  }}
+                >
                   {student.academicYear}
-                </p>
+                </span>
               </div>
 
-              <div>
-                <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                  Cumulative GPA
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+              {/* CGPA (0 - 10 Scale) */}
+              <div
+                style={{
+                  padding: '16px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <Award size={18} color="var(--color-warning)" />
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                      Cumulative CGPA (0 – 10 Scale)
+                    </span>
+                  </div>
                   <span
                     style={{
-                      fontSize: '1.25rem',
-                      fontWeight: 800,
-                      color: 'var(--color-primary)',
-                      backgroundColor: 'var(--color-primary-light)',
-                      padding: '4px 12px',
-                      borderRadius: '8px'
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      backgroundColor: cgpaStatus.bg,
+                      color: cgpaStatus.color
                     }}
                   >
-                    {student.gpa || '3.50'} / 4.00
+                    {cgpaStatus.label}
                   </span>
-                  <Award size={18} color="var(--color-warning)" />
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                  <span style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--color-primary)', lineHeight: 1 }}>
+                    {cgpaValue}
+                  </span>
+                  <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                    / 10.00
+                  </span>
+                </div>
+
+                {/* Visual Progress Bar on 10-point Scale */}
+                <div
+                  style={{
+                    width: '100%',
+                    height: '8px',
+                    backgroundColor: 'var(--border-color)',
+                    borderRadius: '999px',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div
+                    style={{
+                      height: '100%',
+                      width: `${Math.min(100, Math.max(0, (cgpaNumeric / 10) * 100))}%`,
+                      background: 'linear-gradient(90deg, #2563eb, #10b981)',
+                      borderRadius: '999px',
+                      transition: 'width 0.4s ease-out'
+                    }}
+                  />
                 </div>
               </div>
 
-              <div>
-                <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                  Admission Date
-                </span>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginTop: '2px' }}>
+              {/* Admission Date */}
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Calendar size={18} color="var(--color-info)" />
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    Admission Date
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                   {student.admissionDate || 'August 2024'}
-                </p>
+                </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Personal Details */}
+        {/* 3. PERSONAL INFORMATION CARD */}
         <div className="card">
-          <div className="card-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <User size={20} color="var(--color-primary)" />
-              <h3 className="card-title">Personal Information</h3>
+          <div className="card-header" style={{ padding: '16px 22px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '8px',
+                  backgroundColor: 'var(--color-indigo-light)',
+                  color: 'var(--color-indigo)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <User size={20} />
+              </div>
+              <div>
+                <h3 className="card-title" style={{ fontSize: '1.05rem' }}>Personal Information</h3>
+                <p className="card-subtitle">Identity and verified credentials</p>
+              </div>
             </div>
           </div>
-          <div className="card-body">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
+
+          <div className="card-body" style={{ padding: '22px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {/* Date of Birth */}
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}
+              >
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                   Date of Birth
                 </span>
-                <p style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: '2px' }}>
-                  {student.dateOfBirth} ({calculateAge(student.dateOfBirth)})
-                </p>
+                <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {student.dateOfBirth} <small style={{ fontWeight: 500, color: 'var(--text-muted)' }}>({calculateAge(student.dateOfBirth)})</small>
+                </span>
               </div>
 
-              <div>
-                <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
+              {/* Gender */}
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}
+              >
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                   Gender
                 </span>
-                <p style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: '2px' }}>
+                <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {student.gender}
-                </p>
+                </span>
               </div>
 
-              <div>
-                <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                  System Internal ID
+              {/* Email Address */}
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px'
+                }}
+              >
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600, flexShrink: 0 }}>
+                  Email Address
                 </span>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontFamily: 'monospace', marginTop: '2px' }}>
+                <a
+                  href={`mailto:${student.email}`}
+                  style={{
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                    color: 'var(--color-primary)',
+                    wordBreak: 'break-all',
+                    textAlign: 'right'
+                  }}
+                >
+                  {student.email}
+                </a>
+              </div>
+
+              {/* Phone Number */}
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}
+              >
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                  Phone Number
+                </span>
+                <a
+                  href={`tel:${student.phoneNumber}`}
+                  style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}
+                >
+                  {student.phoneNumber}
+                </a>
+              </div>
+
+              {/* Student ID */}
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}
+              >
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                  Student ID
+                </span>
+                <code
+                  style={{
+                    fontSize: '0.825rem',
+                    color: 'var(--text-muted)',
+                    backgroundColor: 'var(--bg-surface)',
+                    padding: '2px 8px',
+                    borderRadius: '4px',
+                    border: '1px solid var(--border-color)',
+                    fontFamily: 'monospace'
+                  }}
+                >
                   {student.id}
-                </p>
-              </div>
-
-              <div>
-                <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                  Enrollment Integrity Check
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-success-text)', fontSize: '0.85rem', marginTop: '4px' }}>
-                  <ShieldCheck size={16} /> Verified Active Student Record
-                </div>
+                </code>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Contact & Location Details */}
+        {/* 4. CONTACT & RESIDENCE CARD */}
         <div className="card" style={{ gridColumn: '1 / -1' }}>
-          <div className="card-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <MapPin size={20} color="var(--color-primary)" />
-              <h3 className="card-title">Contact & Residence</h3>
+          <div className="card-header" style={{ padding: '16px 22px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '8px',
+                  backgroundColor: 'var(--color-success-light)',
+                  color: 'var(--color-success)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <MapPin size={20} />
+              </div>
+              <div>
+                <h3 className="card-title" style={{ fontSize: '1.05rem' }}>Contact & Residence</h3>
+                <p className="card-subtitle">Residential location and address breakdown</p>
+              </div>
             </div>
           </div>
-          <div className="card-body">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+
+          <div className="card-body" style={{ padding: '22px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+              {/* Street Address (spans 2 on larger screens) */}
               <div
                 style={{
-                  padding: '16px',
+                  padding: '14px 16px',
                   borderRadius: 'var(--radius-md)',
                   backgroundColor: 'var(--bg-primary)',
                   border: '1px solid var(--border-color)',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: '12px'
+                  gridColumn: 'span 2',
+                  minWidth: '260px'
                 }}
               >
-                <Mail size={20} color="var(--color-primary)" style={{ marginTop: '2px' }} />
-                <div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Official Email
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <MapPin size={15} color="var(--color-primary)" />
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                    Street Address
                   </span>
-                  <a
-                    href={`mailto:${student.email}`}
-                    style={{ display: 'block', fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-primary)', marginTop: '2px' }}
-                  >
-                    {student.email}
-                  </a>
                 </div>
+                <p style={{ fontSize: '0.925rem', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.4 }}>
+                  {student.address || 'Not specified'}
+                </p>
               </div>
 
+              {/* City */}
               <div
                 style={{
-                  padding: '16px',
+                  padding: '14px 16px',
                   borderRadius: 'var(--radius-md)',
                   backgroundColor: 'var(--bg-primary)',
-                  border: '1px solid var(--border-color)',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: '12px'
+                  border: '1px solid var(--border-color)'
                 }}
               >
-                <Phone size={20} color="var(--color-primary)" style={{ marginTop: '2px' }} />
-                <div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Contact Phone
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <Building2 size={15} color="var(--color-indigo)" />
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                    City
                   </span>
-                  <a
-                    href={`tel:${student.phoneNumber}`}
-                    style={{ display: 'block', fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: '2px' }}
-                  >
-                    {student.phoneNumber}
-                  </a>
                 </div>
+                <p style={{ fontSize: '0.925rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {student.city || 'Bengaluru'}
+                </p>
               </div>
 
+              {/* State */}
               <div
                 style={{
-                  padding: '16px',
+                  padding: '14px 16px',
                   borderRadius: 'var(--radius-md)',
                   backgroundColor: 'var(--bg-primary)',
-                  border: '1px solid var(--border-color)',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: '12px',
-                  gridColumn: '1 / -1'
+                  border: '1px solid var(--border-color)'
                 }}
               >
-                <MapPin size={20} color="var(--color-primary)" style={{ marginTop: '2px' }} />
-                <div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Residential Address
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <Compass size={15} color="var(--color-warning)" />
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                    State / Region
                   </span>
-                  <p style={{ fontSize: '0.95rem', color: 'var(--text-primary)', marginTop: '2px', lineHeight: 1.5 }}>
-                    {student.address || 'Not specified'}
-                  </p>
                 </div>
+                <p style={{ fontSize: '0.925rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {student.state || 'Karnataka'}
+                </p>
+              </div>
+
+              {/* Postal Code */}
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <Hash size={15} color="var(--color-info)" />
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                    Postal Code
+                  </span>
+                </div>
+                <p style={{ fontSize: '0.925rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {student.postalCode || '560038'}
+                </p>
+              </div>
+
+              {/* Country */}
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <Globe size={15} color="var(--color-success)" />
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                    Country
+                  </span>
+                </div>
+                <p style={{ fontSize: '0.925rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {student.country || 'India'}
+                </p>
               </div>
             </div>
           </div>

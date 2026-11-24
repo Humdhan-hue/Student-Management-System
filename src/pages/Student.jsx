@@ -172,9 +172,13 @@ export const Student = () => {
       'Department',
       'Academic Year',
       'Status',
-      'GPA',
+      'CGPA (0-10 Scale)',
       'Date of Birth',
-      'Address'
+      'Address',
+      'City',
+      'State',
+      'Postal Code',
+      'Country'
     ];
     const rows = sortedStudents.map((s) => [
       `"${s.registrationNumber}"`,
@@ -187,7 +191,11 @@ export const Student = () => {
       `"${s.status}"`,
       `"${s.gpa || 'N/A'}"`,
       `"${s.dateOfBirth}"`,
-      `"${(s.address || '').replace(/"/g, '""')}"`
+      `"${(s.address || '').replace(/"/g, '""')}"`,
+      `"${s.city || 'Bengaluru'}"`,
+      `"${s.state || 'Karnataka'}"`,
+      `"${s.postalCode || '560038'}"`,
+      `"${s.country || 'India'}"`
     ]);
 
     const csvContent =
@@ -387,7 +395,7 @@ export const Student = () => {
                   <th>Academic Year</th>
                   <th>Gender</th>
                   <th>Status</th>
-                  <th>GPA</th>
+                  <th>CGPA (10.0)</th>
                   <th style={{ textAlign: 'center' }}>Actions</th>
                 </tr>
               </thead>
@@ -491,7 +499,7 @@ export const Student = () => {
                             style={{
                               fontWeight: 700,
                               fontSize: '0.85rem',
-                              color: student.gpa >= 3.5 ? 'var(--color-success-text)' : 'var(--text-primary)'
+                              color: (parseFloat(student.gpa) || 0) >= 8.5 ? 'var(--color-success-text)' : 'var(--text-primary)'
                             }}
                           >
                             {student.gpa || '—'}

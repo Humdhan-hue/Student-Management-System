@@ -1,6 +1,64 @@
 import { INITIAL_STUDENTS } from '../data/students';
 
 const STORAGE_KEY = 'edupulse_students_data_v1';
+const MIGRATION_KEY = 'edupulse_cgpa_scale_v2';
+
+/**
+ * Migrates existing student records from the old 0-4 CGPA scale to the new 0-10 CGPA scale.
+ * Formula: New CGPA = (Old CGPA / 4) * 10
+ * This migration runs safely exactly once.
+ */
+export const runCgpaScaleMigration = (students) => {
+  if (!Array.isArray(students)) return students;
+
+  const alreadyMigrated = localStorage.getItem(MIGRATION_KEY);
+  if (alreadyMigrated === 'true') {
+    return students;
+  }
+
+  let modified = false;
+  const migrated = students.map((s) => {
+    let updated = { ...s };
+
+    // Migrate CGPA if in 0-4 range
+    if (s.gpa !== undefined && s.gpa !== null) {
+      const num = parseFloat(s.gpa);
+      // If student has an old CGPA (<= 4.00) and > 0, scale proportionally to 10
+      if (!isNaN(num) && num > 0 && num <= 4.0) {
+        const scaled = (num / 4) * 10;
+        updated.gpa = scaled.toFixed(2);
+        modified = true;
+      }
+    } else {
+      updated.gpa = "8.75";
+      modified = true;
+    }
+
+    // Backfill address breakdown if missing
+    if (!updated.city || !updated.country) {
+      const rawAddr = s.address || '';
+      const parts = rawAddr.split(',').map((p) => p.trim());
+      if (parts.length >= 2) {
+        updated.city = updated.city || parts[parts.length - 2] || 'Metropolis';
+        updated.state = updated.state || parts[parts.length - 1] || 'State';
+      } else {
+        updated.city = updated.city || 'Bengaluru';
+        updated.state = updated.state || 'Karnataka';
+      }
+      updated.postalCode = updated.postalCode || '560001';
+      updated.country = updated.country || 'India';
+      modified = true;
+    }
+
+    return updated;
+  });
+
+  localStorage.setItem(MIGRATION_KEY, 'true');
+  if (modified) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+  }
+  return migrated;
+};
 
 /**
  * Initializes LocalStorage with seed data if not already present.
@@ -10,14 +68,18 @@ export const initializeStorage = () => {
     const existing = localStorage.getItem(STORAGE_KEY);
     if (!existing) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_STUDENTS));
+      localStorage.setItem(MIGRATION_KEY, 'true');
       return INITIAL_STUDENTS;
     }
     const parsed = JSON.parse(existing);
     if (!Array.isArray(parsed) || parsed.length === 0) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_STUDENTS));
+      localStorage.setItem(MIGRATION_KEY, 'true');
       return INITIAL_STUDENTS;
     }
-    return parsed;
+
+    // Run safe migration for existing records
+    return runCgpaScaleMigration(parsed);
   } catch (error) {
     console.error('Error initializing storage:', error);
     return INITIAL_STUDENTS;
@@ -33,7 +95,8 @@ export const getStudents = () => {
     if (!data) {
       return initializeStorage();
     }
-    return JSON.parse(data);
+    const parsed = JSON.parse(data);
+    return runCgpaScaleMigration(parsed);
   } catch (error) {
     console.error('Error fetching students:', error);
     return INITIAL_STUDENTS;
@@ -75,12 +138,26 @@ export const addStudent = (studentData) => {
     );
   }
 
+  // Ensure CGPA is formatted and within 0-10
+  let formattedGpa = "8.50";
+  if (studentData.gpa !== undefined && studentData.gpa !== null && studentData.gpa !== '') {
+    const val = parseFloat(studentData.gpa);
+    if (!isNaN(val)) {
+      formattedGpa = Math.min(10, Math.max(0, val)).toFixed(2);
+    }
+  }
+
   const newStudent = {
     ...studentData,
     id: `stu-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     registrationNumber: studentData.registrationNumber.trim().toUpperCase(),
     admissionDate: studentData.admissionDate || new Date().toISOString().split('T')[0],
-    status: studentData.status || 'Active'
+    status: studentData.status || 'Active',
+    gpa: formattedGpa,
+    city: studentData.city || 'Bengaluru',
+    state: studentData.state || 'Karnataka',
+    postalCode: studentData.postalCode || '560001',
+    country: studentData.country || 'India'
   };
 
   const updatedStudents = [newStudent, ...students];
@@ -109,9 +186,18 @@ export const updateStudent = (id, updatedFields) => {
     );
   }
 
+  let formattedGpa = students[index].gpa;
+  if (updatedFields.gpa !== undefined && updatedFields.gpa !== null && updatedFields.gpa !== '') {
+    const val = parseFloat(updatedFields.gpa);
+    if (!isNaN(val)) {
+      formattedGpa = Math.min(10, Math.max(0, val)).toFixed(2);
+    }
+  }
+
   const updatedStudent = {
     ...students[index],
     ...updatedFields,
+    gpa: formattedGpa,
     registrationNumber: updatedFields.registrationNumber
       ? updatedFields.registrationNumber.trim().toUpperCase()
       : students[index].registrationNumber
@@ -140,5 +226,6 @@ export const deleteStudent = (id) => {
  */
 export const resetToSampleData = () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_STUDENTS));
+  localStorage.setItem(MIGRATION_KEY, 'true');
   return INITIAL_STUDENTS;
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, UserPlus, CheckCircle, AlertCircle } from 'lucide-react';
+import { X, UserPlus, CheckCircle, AlertCircle, Award, MapPin } from 'lucide-react';
 import { DEPARTMENTS, ACADEMIC_YEARS } from '../data/students';
 import { isRegNumberTaken } from '../utils/storage';
 
@@ -16,8 +16,12 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
     academicYear: ACADEMIC_YEARS[0],
     dateOfBirth: '',
     address: '',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    postalCode: '560038',
+    country: 'India',
     status: 'Active',
-    gpa: '3.50'
+    gpa: '8.75'
   };
 
   const [formData, setFormData] = useState(initialFormState);
@@ -36,8 +40,12 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
         academicYear: studentToEdit.academicYear || ACADEMIC_YEARS[0],
         dateOfBirth: studentToEdit.dateOfBirth || '',
         address: studentToEdit.address || '',
+        city: studentToEdit.city || 'Bengaluru',
+        state: studentToEdit.state || 'Karnataka',
+        postalCode: studentToEdit.postalCode || '560038',
+        country: studentToEdit.country || 'India',
         status: studentToEdit.status || 'Active',
-        gpa: studentToEdit.gpa || '3.50'
+        gpa: studentToEdit.gpa || '8.75'
       });
     } else {
       setFormData(initialFormState);
@@ -81,7 +89,19 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
     }
 
     if (!formData.address.trim()) {
-      errs.address = 'Residential address is required.';
+      errs.address = 'Street address is required.';
+    }
+
+    if (!formData.city.trim()) {
+      errs.city = 'City is required.';
+    }
+
+    // CGPA Validation (0.00 to 10.00 scale)
+    if (formData.gpa !== undefined && formData.gpa !== '') {
+      const gpaNum = parseFloat(formData.gpa);
+      if (isNaN(gpaNum) || gpaNum < 0 || gpaNum > 10) {
+        errs.gpa = 'CGPA must be a valid number between 0.00 and 10.00.';
+      }
     }
 
     setErrors(errs);
@@ -102,13 +122,24 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
 
     setIsSubmitting(true);
     try {
+      let formattedGpa = '8.75';
+      if (formData.gpa !== '') {
+        const parsed = parseFloat(formData.gpa);
+        formattedGpa = !isNaN(parsed) ? Math.min(10, Math.max(0, parsed)).toFixed(2) : '8.75';
+      }
+
       onSave({
         ...formData,
         fullName: formData.fullName.trim(),
         registrationNumber: formData.registrationNumber.trim().toUpperCase(),
         email: formData.email.trim().toLowerCase(),
         phoneNumber: formData.phoneNumber.trim(),
-        address: formData.address.trim()
+        address: formData.address.trim(),
+        city: formData.city.trim(),
+        state: formData.state.trim() || 'Karnataka',
+        postalCode: formData.postalCode.trim() || '560038',
+        country: formData.country.trim() || 'India',
+        gpa: formattedGpa
       });
       onClose();
     } catch (err) {
@@ -120,7 +151,7 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content" style={{ maxWidth: '680px' }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div
@@ -144,7 +175,7 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
               <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                 {isEditing
                   ? `Updating record for ${studentToEdit.fullName}`
-                  : 'Enter student information to enroll them in the system'}
+                  : 'Enter student information to enroll them in the directory'}
               </p>
             </div>
           </div>
@@ -154,7 +185,7 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-          <div className="modal-body">
+          <div className="modal-body" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
             {errors.general && (
               <div
                 style={{
@@ -185,7 +216,7 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
                   type="text"
                   name="fullName"
                   className={`form-control ${errors.fullName ? 'has-error' : ''}`}
-                  placeholder="e.g. John Doe"
+                  placeholder="e.g. Aarav Sharma"
                   value={formData.fullName}
                   onChange={handleChange}
                 />
@@ -201,7 +232,7 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
                   type="text"
                   name="registrationNumber"
                   className={`form-control ${errors.registrationNumber ? 'has-error' : ''}`}
-                  placeholder="e.g. REG2024101"
+                  placeholder="e.g. REG2024001"
                   value={formData.registrationNumber}
                   onChange={handleChange}
                   style={{ textTransform: 'uppercase' }}
@@ -327,36 +358,103 @@ export const StudentModal = ({ isOpen, onClose, onSave, studentToEdit = null }) 
                 </select>
               </div>
 
-              {/* GPA */}
+              {/* CGPA (0.00 – 10.00 Scale) */}
               <div className="form-group">
-                <label className="form-label">Current GPA (0.00 - 4.00)</label>
+                <label className="form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span>Cumulative CGPA (0.00 – 10.00)</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-primary)', fontWeight: 600 }}>10-Point Scale</span>
+                </label>
                 <input
                   type="number"
                   step="0.01"
                   min="0.00"
-                  max="4.00"
+                  max="10.00"
                   name="gpa"
-                  className="form-control"
-                  placeholder="3.50"
+                  className={`form-control ${errors.gpa ? 'has-error' : ''}`}
+                  placeholder="e.g. 8.75"
                   value={formData.gpa}
                   onChange={handleChange}
                 />
+                {errors.gpa && <span className="form-error">{errors.gpa}</span>}
               </div>
 
-              {/* Address */}
+              {/* Address Header Divider */}
+              <div className="form-group col-span-2" style={{ marginTop: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '14px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <MapPin size={16} color="var(--color-primary)" />
+                  <span>Contact & Residence Details</span>
+                </div>
+              </div>
+
+              {/* Street Address */}
               <div className="form-group col-span-2">
                 <label className="form-label">
-                  Address <span className="required">*</span>
+                  Street Address <span className="required">*</span>
                 </label>
-                <textarea
+                <input
+                  type="text"
                   name="address"
-                  rows="3"
                   className={`form-control ${errors.address ? 'has-error' : ''}`}
-                  placeholder="Enter full residential address..."
+                  placeholder="e.g. Flat 402, Green Valley Apartments"
                   value={formData.address}
                   onChange={handleChange}
                 />
                 {errors.address && <span className="form-error">{errors.address}</span>}
+              </div>
+
+              {/* City */}
+              <div className="form-group">
+                <label className="form-label">
+                  City <span className="required">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="city"
+                  className={`form-control ${errors.city ? 'has-error' : ''}`}
+                  placeholder="e.g. Bengaluru"
+                  value={formData.city}
+                  onChange={handleChange}
+                />
+                {errors.city && <span className="form-error">{errors.city}</span>}
+              </div>
+
+              {/* State */}
+              <div className="form-group">
+                <label className="form-label">State / Region</label>
+                <input
+                  type="text"
+                  name="state"
+                  className="form-control"
+                  placeholder="e.g. Karnataka"
+                  value={formData.state}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* Postal Code */}
+              <div className="form-group">
+                <label className="form-label">Postal / ZIP Code</label>
+                <input
+                  type="text"
+                  name="postalCode"
+                  className="form-control"
+                  placeholder="e.g. 560038"
+                  value={formData.postalCode}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* Country */}
+              <div className="form-group">
+                <label className="form-label">Country</label>
+                <input
+                  type="text"
+                  name="country"
+                  className="form-control"
+                  placeholder="e.g. India"
+                  value={formData.country}
+                  onChange={handleChange}
+                />
               </div>
             </div>
           </div>

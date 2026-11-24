@@ -27,6 +27,7 @@ export const About = () => {
     'Real-time search across names, emails, departments, and registration numbers',
     'Multi-facet filters for department, academic year, and active enrollment status',
     'Unique registration number validation preventing duplicate identity assignments',
+    'Standardized 10-point CGPA grading scale with performance classification',
     'Interactive dashboard statistics with department distribution and gender ratios',
     'CSV report generation for full roster and filtered student selections',
     'Seamless Light & Dark theme toggle with persistent user preference',
